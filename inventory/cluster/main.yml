@@ -1,0 +1,29 @@
+kube_control_plane:
+  hosts:
+    k8s-master.cluster.local:
+      ansible_host: 192.168.56.4
+      ip: 192.168.56.4
+      access_ip: 192.168.56.4
+
+kube_node:
+  hosts:
+    k8s-slave-1.cluster.local:
+      ansible_host: 192.168.56.5
+      ip: 192.168.56.5
+      access_ip: 192.168.56.5
+
+etcd:
+  children:
+    kube_control_plane:
+
+k8s_cluster:
+  children:
+    kube_control_plane:
+    kube_node:
+
+jenkins_agent:
+  hosts:
+    jenkins-agent-1.cluster.local:
+      ansible_host: 192.168.56.6
+      ip: 192.168.56.6
+      access_ip: 192.168.56.6

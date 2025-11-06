@@ -1,0 +1,13 @@
+- name: Load custom variables
+  hosts: k8s_cluster
+  gather_facts: false
+  vars_files:
+    - vars/nginx_ingress.yml
+    - vars/kubespray.yml
+  become: true
+  tasks:
+    - ansible.builtin.debug:
+        msg: "Variables loaded."
+
+# Import Kubespray playbook AFTER vars are loaded
+- import_playbook: kubernetes_sigs.kubespray.cluster

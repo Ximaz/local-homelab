@@ -1,0 +1,9 @@
+- name: Deploy Jenkins agents
+  become: true
+  hosts:
+    - kube_control_plane
+    - jenkins_agent
+  vars_files:
+    - vars/nginx_ingress.yml
+  roles:
+    - jenkins-agent

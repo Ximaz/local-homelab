@@ -1,0 +1,8 @@
+containerd_registries_mirrors:
+  - prefix: "{{ registry_host }}:{{ ingress_http_port }}"
+    mirrors:
+      - host: "http://{{ registry_host }}:{{ ingress_http_port }}"
+        capabilities: ["pull", "resolve", "push"]
+        skip_verify: true
+ingress_nginx_external_traffic_policy: Cluster
+ingress_nginx_controller_kind: DaemonSet

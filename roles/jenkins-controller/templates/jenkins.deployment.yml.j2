@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jenkins-deployment
+  namespace: local-homelab
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jenkins
+  template:
+    metadata:
+      namespace: local-homelab
+      labels:
+        app: jenkins
+    spec:
+      restartPolicy: Always
+      containers:
+        - name: jenkins
+          image: {{ jenkins_controller_image }}
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: jenkins-configmap
+            - secretRef:
+                name: jenkins-secret
+          volumeMounts:
+            - name: jenkins-storage
+              mountPath: /var/jenkins_home
+      initContainers:
+        - name: install-plugins
+          image: {{ jenkins_controller_image }}
+          command:
+            - /bin/sh
+            - -c
+            - |
+              jenkins-plugin-cli --plugin-file /var/jenkins_home/plugins.txt -d /var/jenkins_home/plugins
+          volumeMounts:
+            - name: jenkins-storage
+              mountPath: /var/jenkins_home
+      volumes:
+        - name: jenkins-storage
+          persistentVolumeClaim:
+            claimName: jenkins-pvc
+
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - {{ groups['kube_node'][0] }}

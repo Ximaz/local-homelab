@@ -1,0 +1,7 @@
+collections:
+  - name: https://github.com/kubernetes-sigs/kubespray
+    type: git
+    version: release-2.29
+  - name: kubernetes.core
+  - name: community.crypto
+  - name: ansible.posix

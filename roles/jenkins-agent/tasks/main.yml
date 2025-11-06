@@ -1,0 +1,129 @@
+- name: Update and upgrade all packages to the latest version
+  ansible.builtin.apt:
+    update_cache: true
+    upgrade: dist
+    cache_valid_time: 3600
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Install required packages
+  ansible.builtin.apt:
+    pkg:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+      - git
+      - openjdk-21-jdk
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Create directory for Docker's GPG key
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Add Docker's official GPG key
+  ansible.builtin.get_url:
+    url: "https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg"
+    dest: /etc/apt/keyrings/docker.asc
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Add Docker repository
+  ansible.builtin.apt_repository:
+    repo: "deb [arch={{ 'amd64' if ansible_architecture == 'x86_64' else 'arm64' if ansible_architecture == 'aarch64' else ansible_architecture }} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/{{ ansible_distribution | lower }} {{ ansible_lsb.codename }} stable"
+    filename: docker
+    state: present
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Install Docker and related packages
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    state: present
+    update_cache: true
+  loop:
+    - docker-ce
+    - docker-ce-cli
+    - containerd.io
+    - docker-buildx-plugin
+    - docker-compose-plugin
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Add Docker group
+  ansible.builtin.group:
+    name: docker
+    state: present
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Add user to Docker group
+  ansible.builtin.user:
+    name: "{{ ansible_user }}"
+    groups: docker
+    append: true
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Ensure the Docker registry is accepted, even when not HTTPS
+  ansible.builtin.copy:
+    content: '{"insecure-registries":["{{ registry_host }}:{{ ingress_http_port }}"]}'
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0600"
+  when: inventory_hostname in groups['jenkins_agent']
+  notify: Restart Docker services
+
+- name: Download the Kubernetes client config
+  become: true
+  ansible.builtin.fetch:
+    dest: ./
+    src: /etc/kubernetes/admin.conf
+    flat: true
+  when: inventory_hostname in groups["kube_control_plane"]
+
+- name: Replace the Kube config remote
+  ansible.builtin.replace:
+    path: ./admin.conf
+    regexp: 127.0.0.1
+    replace: "{{ hostvars[groups['kube_control_plane'][0]]['ansible_host'] }}"
+  delegate_to: localhost
+  become: false
+
+- name: Ensure the /root/.kube directory exists
+  become: true
+  ansible.builtin.file:
+    path: /root/.kube
+    state: directory
+    mode: "0700"
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Upload the admin.conf to the Jenkins agent
+  become: true
+  ansible.builtin.copy:
+    dest: /root/.kube/config
+    src: ./admin.conf
+    owner: root
+    group: root
+    mode: "0600"
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Add Google Cloud's official GPG key
+  ansible.builtin.get_url:
+    url: https://pkgs.k8s.io/core:/stable:/v1.33/deb/Release.key
+    dest: /etc/apt/keyrings/google-cloud.gpg
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Add Google Cloud repository
+  ansible.builtin.apt_repository:
+    repo: "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-cloud.gpg] https://pkgs.k8s.io/core:/stable:/v1.33/deb/ /"
+    filename: kubernetes
+    state: present
+  when: inventory_hostname in groups['jenkins_agent']
+
+- name: Install Kubectl
+  ansible.builtin.apt:
+    name: "{{ item }}"
+    state: present
+    update_cache: true
+  loop:
+    - kubectl
+  when: inventory_hostname in groups['jenkins_agent']

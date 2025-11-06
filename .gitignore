@@ -1,0 +1,8 @@
+ansible
+ansible.pub
+ansible.password
+.env
+.vagrant
+admin.conf
+jenkins
+jenkins.pub

@@ -1,0 +1,8 @@
+- name: Restart Docker services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - docker.service
+    - containerd.service
+  when: inventory_hostname in groups['jenkins_agent']

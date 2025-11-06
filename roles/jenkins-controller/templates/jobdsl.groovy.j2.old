@@ -1,0 +1,70 @@
+folder("/Whanos base images") {
+    description("Whanos base images")
+}
+
+registry = "{{ registry_host }}:{{ ingress_http_port }}"
+ingress_hostname = "{{ ingress_hostname }}"
+
+languages = ["c", "java","javascript","python","befunge"]
+
+for (language in languages) {
+    image_path = "/images/${language}"
+
+    image = "${registry}/whanos-${language}"
+    freeStyleJob("/Whanos base images/whanos-${language}") {
+        steps {
+            shell("docker build --tag ${image} --file ${image_path}/Dockerfile.base ${image_path}")
+            shell("docker push ${image}")
+            shell("docker tag ${image} whanos-${language}")
+        }
+    }
+}
+
+freeStyleJob("/Whanos base images/Build all base images") {
+    publishers {
+        downstream(languages.collect { language -> "Whanos base images/whanos-$language" })
+    }
+}
+
+folder("/Projects") {
+    displayName("Projects")
+}
+
+freeStyleJob("/link-project") {
+    parameters {
+        stringParam("PROJECT_NAME", null, "The name of the project.")
+        stringParam("GIT_SSH_URL", null, "The Git repository to scout, in an SSH format : git@github.com:ÉpithètePromo2027/B-DOP-500-LIL-5-1-whanos-alexandre.barberis.")
+        credentialsParam("GIT_CREDENTIALS") {
+            type("com.cloudbees.jenkins.plugins.sshcredentials.impl.BasicSSHUserPrivateKey")
+            description("SSH key to clone repository. Don't forget to specify the passphrase, if any.")
+        }
+        stringParam("GIT_DEFAULT_BRANCH", "main", "The Git repository default branch : main, master, ...")
+    }
+    steps {
+        dsl {
+            text("""
+freeStyleJob("/Projects/\${PROJECT_NAME}") {
+    scm {
+        git {
+            branch("\${GIT_DEFAULT_BRANCH}")
+            remote {
+                name("origin")
+                url("\${GIT_SSH_URL}")
+                credentials("\${GIT_CREDENTIALS}")
+            }
+        }
+    }
+    triggers {
+        scm("* * * * *")
+    }
+    wrappers {
+        preBuildCleanup()
+    }
+    steps {
+        shell("DOCKER_REGISTRY=${registry} DOMAIN_NAME=${ingress_hostname} /bin/bash /build-project.bash \\\"\${PROJECT_NAME}\\\"")
+    }
+}
+""")
+        }
+    }
+}

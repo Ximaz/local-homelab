@@ -1,0 +1,69 @@
+jenkins:
+  systemMessage: ""
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          name: Admin
+          password: ${JENKINS_ADMIN_PASSWORD}
+  numExecutors: 0
+  noUsageStatistics: true
+  nodes:
+  {% for host in groups['jenkins_agent'] %}
+  - permanent:
+        labelString: "{{ 'agent' + loop.index | string }}"
+        launcher:
+          ssh:
+            credentialsId: "jenkins"
+            host: {{ hostvars[host].ansible_host }}
+            port: 22
+            sshHostKeyVerificationStrategy:
+              manuallyTrustedKeyVerificationStrategy:
+                requireInitialManualTrust: false
+        name: "{{ 'agent' + loop.index | string }}"
+        remoteFS: "/home/jenkins"
+        retentionStrategy: "always"
+  {% endfor %}
+
+  authorizationStrategy:
+    roleBased:
+      roles:
+        global:
+          - name: "Admin"
+            description: "Administrateur Jenkins"
+            permissions:
+              - "Overall/Administer"
+            entries:
+              - user: admin
+  projectNamingStrategy:
+    roleBased:
+      forceExistingJobs: false
+unclassified:
+  location:
+    url: "https://{{ jenkins_host }}:{{ ingress_https_port }}/"
+    adminAddress: "Jenkins Mailer <local-homelab-notifier@{{ jenkins_host }}>"
+tool:
+  git:
+    installations:
+      - name: "git-tool"
+        home: "/usr/bin/git"
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+        - basicSSHUserPrivateKey:
+            scope: "SYSTEM"
+            id: "jenkins"
+            description: "Jenkins credentials used to connect to agents."
+            username: "root"
+            privateKeySource:
+              directEntry:
+                privateKey: "${readFile:${JENKINS_AGENT_SSH_PRIVATE_KEY_PATH}}"
+security:
+  globalJobDslSecurityConfiguration:
+    useScriptSecurity: false
+  gitHostKeyVerificationConfiguration:
+    sshHostKeyVerificationStrategy: "acceptFirstConnectionStrategy"
+jobs:
+  - file: "${CASC_JENKINS_CONFIG}/jobdsl.groovy"
