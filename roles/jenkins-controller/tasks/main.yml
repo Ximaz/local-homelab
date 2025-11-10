@@ -73,16 +73,22 @@
     key: "{{ ssh_key_result.public_key }}"
   when: inventory_hostname in groups['jenkins_agent']
 
+- name: Deploy Jenkins namespace
+  kubernetes.core.k8s:
+    state: present
+    template: "jenkins.namespace.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
 - name: Deploy Jenkins configmap
   kubernetes.core.k8s:
     state: present
-    definition: "{{ lookup('file', 'jenkins.configmap.yml') | from_yaml }}"
+    template: "jenkins.configmap.yml.j2"
   when: inventory_hostname in groups['kube_control_plane']
 
 - name: Deploy Jenkins secret
   kubernetes.core.k8s:
     state: present
-    definition: "{{ lookup('file', 'jenkins.secret.yml') | from_yaml }}"
+    template: "jenkins.secret.yml.j2"
   when: inventory_hostname in groups['kube_control_plane']
 
 - name: Deploy Jenkins persistent volume
@@ -94,7 +100,7 @@
 - name: Deploy Jenkins persistent volume claim
   kubernetes.core.k8s:
     state: present
-    definition: "{{ lookup('file', 'jenkins.pvc.yml') | from_yaml }}"
+    template: "jenkins.pvc.yml.j2"
   when: inventory_hostname in groups['kube_control_plane']
 
 - name: Deploy Jenkins deployment
@@ -106,7 +112,7 @@
 - name: Deploy Jenkins service
   kubernetes.core.k8s:
     state: present
-    definition: "{{ lookup('file', 'jenkins.service.yml') | from_yaml }}"
+    template: "jenkins.service.yml.j2"
   when: inventory_hostname in groups['kube_control_plane']
 
 - name: Deploy Jenkins ingress

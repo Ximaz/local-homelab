@@ -1,0 +1,51 @@
+- name: Creating the gitlab persistent volume path
+  become: true
+  ansible.builtin.file:
+    path: /mnt/gitlab-pv
+    state: directory
+    mode: "0777"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+  when: inventory_hostname in groups['kube_node']
+
+- name: Deploy Gitlab namespace
+  kubernetes.core.k8s:
+    state: present
+    template: "gitlab.namespace.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
+- name: Deploy Gitlab persistent volume
+  kubernetes.core.k8s:
+    state: present
+    template: "gitlab.pv.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
+- name: Deploy Gitlab persistent volume claim
+  kubernetes.core.k8s:
+    state: present
+    template: "gitlab.pvc.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
+- name: Deploy Gitlab persistent volume claim for PostgreSQL
+  kubernetes.core.k8s:
+    state: present
+    template: "gitlab-postgresql.pvc.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
+- name: Deploy Gitlab deployment
+  kubernetes.core.k8s:
+    state: present
+    template: "gitlab.deployment.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
+- name: Deploy Gitlab service
+  kubernetes.core.k8s:
+    state: present
+    template: "gitlab.service.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
+- name: Deploy Gitlab ingress
+  kubernetes.core.k8s:
+    state: present
+    template: "gitlab.ingress.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']

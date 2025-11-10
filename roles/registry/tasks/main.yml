@@ -1,0 +1,40 @@
+
+- name: Creating the registry persistent volume path
+  become: true
+  ansible.builtin.file:
+    path: /mnt/registry-pv
+    state: directory
+    mode: "0777"
+    owner: "{{ ansible_user }}"
+    group: "{{ ansible_user }}"
+  when: inventory_hostname in groups['kube_node']
+
+- name: Deploy registry PV
+  kubernetes.core.k8s:
+    state: present
+    template: "registry.pv.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
+- name: Deploy registry PVC
+  kubernetes.core.k8s:
+    state: present
+    template: "registry.pvc.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
+- name: Deploy registry deployment
+  kubernetes.core.k8s:
+    state: present
+    template: "registry.deployment.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
+- name: Deploy registry service
+  kubernetes.core.k8s:
+    state: present
+    template: "registry.service.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
+- name: Deploy registry ingress
+  kubernetes.core.k8s:
+    state: present
+    template: "registry.ingress.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']

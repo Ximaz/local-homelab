@@ -75,40 +75,18 @@ poetry install
 ansible-galaxy install -r requirements.yml --force
 ```
 
-### Setting up Kubespray
-
-```bash
-ansible-playbook --become playbook.kubespray.yml
-```
-
-### Setting up Kubernetes Core
-
-```bash
-ansible-playbook playbook.kubernetes-core.yml
-```
-
-### Setting up Jenkins Agent
-
-```bash
-ansible-playbook playbook.jenkins-agent.yml
-```
-
-### Setting up Jenkins Controller
-
-```bash
-ansible-playbook playbook.jenkins-controller.yml
-```
-
-### All in one go
+## Deploy the cluster
 
 ```bash
 ansible-playbook --become playbook.kubespray.yml
 ansible-playbook playbook.jenkins-agent.yml
 ansible-playbook playbook.kubernetes-core.yml
+ansible-playbook playbook.gitlab.yml
+ansible-playbook playbook.registry.yml
 ansible-playbook playbook.jenkins-controller.yml
 ```
 
-### Using `kubectl` from host (after Kubespray deployment)
+## Using `kubectl` from host (after Kubespray deployment)
 
 ```bash
 kubectl --kubeconfig admin.conf get nodes

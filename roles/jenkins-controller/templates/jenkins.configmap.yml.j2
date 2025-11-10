@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: jenkins-configmap
-  namespace: local-homelab
+  namespace: jenkins
 data:
   JAVA_OPTS: "-Djenkins.install.runSetupWizard=false"
   CASC_JENKINS_CONFIG: "/var/jenkins_home"

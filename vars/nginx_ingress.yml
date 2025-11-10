@@ -3,3 +3,4 @@ ingress_http_port: 30080
 ingress_https_port: 30443
 registry_host: "registry.{{ ingress_hostname }}"
 jenkins_host: "jenkins.{{ ingress_hostname }}"
+gitlab_host: "gitlab.{{ ingress_hostname }}"

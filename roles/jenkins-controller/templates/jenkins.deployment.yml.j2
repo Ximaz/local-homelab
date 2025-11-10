@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: jenkins-deployment
-  namespace: local-homelab
+  namespace: jenkins
 spec:
   replicas: 1
   selector:
@@ -10,7 +10,7 @@ spec:
       app: jenkins
   template:
     metadata:
-      namespace: local-homelab
+      namespace: jenkins
       labels:
         app: jenkins
     spec:
