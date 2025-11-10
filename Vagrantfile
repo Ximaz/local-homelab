@@ -63,7 +63,7 @@ EOF
     config.vm.define "k8s-slave-#{i}.cluster.local" do |node|
       node.vm.hostname = "k8s-slave-#{i}.cluster.local"
       node.vm.network "private_network", ip: "192.168.56.#{ip_frag}"
-      node.hostmanager.aliases = ["jenkins.cluster.local", "registry.cluster.local"]
+      node.hostmanager.aliases = ["jenkins.cluster.local", "registry.cluster.local", "gitlab.cluster.local"]
 
       node.vm.provider "virtualbox" do |vb|
         vb.memory = 2048
