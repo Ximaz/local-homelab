@@ -32,6 +32,12 @@
     template: "gitlab-postgresql.pvc.yml.j2"
   when: inventory_hostname in groups['kube_control_plane']
 
+- name: Deploy Gitlab secret
+  kubernetes.core.k8s:
+    state: present
+    template: "gitlab.secret.yml.j2"
+  when: inventory_hostname in groups['kube_control_plane']
+
 - name: Deploy Gitlab deployment
   kubernetes.core.k8s:
     state: present
